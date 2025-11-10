@@ -46,14 +46,31 @@ export async function listarMisTramitesController(req, res, next) {
 
 export async function listarTodosTramitesController(req, res, next) {
   try {
-    const { limite, desplazamiento, offset, estado, tipo_tramite, etapa_actual } = req.query;
-    const datos = await servicio.listarTodosTramites({ 
-      limite, 
-      desplazamiento: desplazamiento || offset, 
-      estado, 
-      tipo_tramite, 
-      etapa_actual 
+    const {
+      limite,
+      desplazamiento,
+      offset,
+      estado,
+      tipo_tramite,
+      etapa_actual,
+      codigo,
+      fecha_inicio,
+      fecha_fin,
+      id_usuario
+    } = req.query;
+
+    const datos = await servicio.listarTodosTramites({
+      limite,
+      desplazamiento: desplazamiento || offset,
+      estado,
+      tipo_tramite,
+      etapa_actual,
+      codigo,
+      fecha_inicio,
+      fecha_fin,
+      id_usuario
     });
+
     respuestaExitosa(res, datos);
   } catch (err) { next(err); }
 }
@@ -86,5 +103,14 @@ export async function subirDocumentoController(req, res, next) {
     const idUsuario = req.usuario.id_usuario;
     const doc = await servicio.subirDocumento(idTramite, file, idUsuario);
     respuestaExitosa(res, doc, 201);
+  } catch (err) { next(err); }
+}
+
+export async function obtenerTramitePorCodigo(req, res, next) {
+  try {
+    const codigo = req.params.codigo;
+    const resultado = await servicio.obtenerTramitePorCodigo(codigo);
+    if (!resultado) return res.status(404).json({ exito: false, mensaje: 'Trámite no encontrado' });
+    respuestaExitosa(res, resultado);
   } catch (err) { next(err); }
 }

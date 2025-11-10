@@ -88,3 +88,15 @@ export async function reactivarUsuario(req, res, siguiente) {
     siguiente(error);
   }
 }
+
+// Obtener perfil del usuario actual
+export async function obtenerPerfilActual(req, res, siguiente) {
+  try {
+    const idUsuario = req.usuario.id_usuario;
+    const usuario = await servicio.obtenerUsuarioPorId(idUsuario);
+    if (!usuario) return res.status(404).json({ exito: false, mensaje: 'Usuario no encontrado' });
+    respuestaExitosa(res, usuario);
+  } catch (error) {
+    siguiente(error);
+  }
+}

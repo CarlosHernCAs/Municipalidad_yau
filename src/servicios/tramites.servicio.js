@@ -59,6 +59,25 @@ export async function obtenerTramite(idTramite) {
   return { tramite, solicitud, historial, documentos };
 }
 
+export async function obtenerTramitePorCodigo(codigo) {
+  const tramite = await bd('tramites').where({ codigo }).first();
+  if (!tramite) return null;
+
+  const historial = await bd('tramites_historial')
+    .where({ id_tramite: tramite.id_tramite })
+    .orderBy('fecha_registro', 'desc');
+
+  return {
+    codigo: tramite.codigo,
+    tipo_tramite: tramite.tipo_tramite,
+    estado: tramite.estado,
+    etapa_actual: tramite.etapa_actual,
+    fecha_creacion: tramite.fecha_creacion,
+    fecha_actualizacion: tramite.fecha_actualizacion,
+    historial
+  };
+}
+
 export async function listarTramitesPorUsuario(idUsuario, { limite = 50, desplazamiento = 0, estado, tipo_tramite, etapa_actual } = {}) {
   let query = bd('tramites').where({ id_usuario: idUsuario });
   if (estado) query = query.where('estado', estado);
@@ -68,11 +87,32 @@ export async function listarTramitesPorUsuario(idUsuario, { limite = 50, desplaz
   return datos;
 }
 
-export async function listarTodosTramites({ limite = 50, desplazamiento = 0, estado, tipo_tramite, etapa_actual } = {}) {
+export async function listarTodosTramites({
+  limite = 50,
+  desplazamiento = 0,
+  estado,
+  tipo_tramite,
+  etapa_actual,
+  codigo,
+  fecha_inicio,
+  fecha_fin,
+  id_usuario
+} = {}) {
   let query = bd('tramites').select('*');
+
   if (estado) query = query.where('estado', estado);
   if (tipo_tramite) query = query.where('tipo_tramite', tipo_tramite);
   if (etapa_actual) query = query.where('etapa_actual', etapa_actual);
+  if (codigo) query = query.where('codigo', 'like', `%${codigo}%`);
+  if (id_usuario) query = query.where('id_usuario', id_usuario);
+
+  if (fecha_inicio) {
+    query = query.where('fecha_creacion', '>=', fecha_inicio);
+  }
+  if (fecha_fin) {
+    query = query.where('fecha_creacion', '<=', fecha_fin);
+  }
+
   const datos = await query.orderBy('fecha_creacion', 'desc').limit(Number(limite)).offset(Number(desplazamiento));
   return datos;
 }
