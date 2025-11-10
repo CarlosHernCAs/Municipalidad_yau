@@ -1,0 +1,1102 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API Municipalidad - Backend",
+    "version": "1.0.0",
+    "description": "Documentación completa del backend de la Municipalidad. Incluye gestión de usuarios, licencias, inspecciones, trámites, documentos, notificaciones, contribuciones y predicciones ML.",
+    "contact": {
+      "name": "Equipo de Desarrollo",
+      "email": "soporte@municipalidad.gob.pe"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4000/api",
+      "description": "Servidor local de desarrollo"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token JWT obtenido mediante el endpoint de login"
+      }
+    },
+    "schemas": {
+      "Usuario": {
+        "type": "object",
+        "properties": {
+          "id_usuario": { "type": "integer", "example": 1 },
+          "nombre_completo": { "type": "string", "example": "Carlos Hernández" },
+          "correo": { "type": "string", "example": "carlos@email.com" },
+          "rol_nombre": { "type": "string", "enum": ["Administrador", "Inspector", "Ciudadano"], "example": "Ciudadano" },
+          "activo": { "type": "boolean", "example": true }
+        }
+      },
+      "Licencia": {
+        "type": "object",
+        "properties": {
+          "id_licencia": { "type": "integer", "example": 10 },
+          "codigo": { "type": "string", "example": "LIC-25001" },
+          "tipo": { "type": "string", "example": "Comercio" },
+          "descripcion": { "type": "string", "example": "Licencia para local comercial" },
+          "estado": { "type": "string", "example": "Pendiente" },
+          "id_usuario": { "type": "integer", "example": 1 },
+          "fecha_creacion": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Tramite": {
+        "type": "object",
+        "properties": {
+          "id_tramite": { "type": "integer", "example": 1 },
+          "codigo": { "type": "string", "example": "TRAM-250101234", "description": "Código único generado automáticamente" },
+          "tipo_tramite": { "type": "string", "example": "Licencia", "description": "Tipo de trámite (Licencia, Permiso, etc.)" },
+          "estado": { "type": "string", "example": "Pendiente", "enum": ["Pendiente", "En revisión", "Aprobado", "Rechazado", "Anulado"], "description": "Estado actual del trámite" },
+          "etapa_actual": { "type": "string", "example": "Inicio", "description": "Etapa actual en el flujo del trámite" },
+          "id_usuario": { "type": "integer", "example": 1, "description": "ID del usuario que creó el trámite" },
+          "responsable_id": { "type": "integer", "nullable": true, "example": 2, "description": "ID del usuario responsable asignado" },
+          "correo_contacto": { "type": "string", "format": "email", "nullable": true, "example": "contacto@email.com" },
+          "datos": { "type": "object", "description": "Datos adicionales del trámite en formato JSON" },
+          "fecha_creacion": { "type": "string", "format": "date-time", "example": "2025-01-15T10:30:00Z" },
+          "fecha_actualizacion": { "type": "string", "format": "date-time", "nullable": true, "example": "2025-01-16T14:20:00Z" }
+        }
+      },
+      "HistorialTramite": {
+        "type": "object",
+        "properties": {
+          "id_historial": { "type": "integer", "example": 1 },
+          "id_tramite": { "type": "integer", "example": 1 },
+          "id_usuario": { "type": "integer", "example": 2, "description": "Usuario que realizó la acción" },
+          "etapa_origen": { "type": "string", "example": "Inicio", "description": "Etapa anterior" },
+          "etapa_destino": { "type": "string", "example": "En revisión", "description": "Nueva etapa" },
+          "accion": { "type": "string", "example": "aprobar", "enum": ["aprobar", "rechazar", "anular", "devolver", "asignar"], "description": "Acción realizada" },
+          "comentario": { "type": "string", "nullable": true, "example": "Trámite aprobado según normativa" },
+          "fecha_registro": { "type": "string", "format": "date-time", "example": "2025-01-15T10:30:00Z" }
+        }
+      },
+      "SolicitudTramite": {
+        "type": "object",
+        "required": ["tipo_tramite", "nombre_completo", "dni", "detalle_solicitud"],
+        "properties": {
+          "tipo_tramite": { "type": "string", "example": "Licencia de Funcionamiento", "description": "Tipo de trámite solicitado" },
+          "nombre_completo": { "type": "string", "example": "Juan Pérez García", "description": "Nombre completo del solicitante" },
+          "dni": { "type": "string", "example": "12345678", "description": "DNI del solicitante" },
+          "natural_de": { "type": "string", "example": "Lima, Perú", "description": "Lugar de nacimiento" },
+          "direccion": { "type": "string", "example": "Av. Principal 123", "description": "Dirección del solicitante" },
+          "telefono": { "type": "string", "example": "987654321", "description": "Teléfono de contacto" },
+          "detalle_solicitud": { "type": "string", "example": "Solicito licencia para local comercial", "description": "Detalle de la solicitud" },
+          "correo_contacto": { "type": "string", "format": "email", "example": "juan@email.com", "description": "Correo electrónico de contacto" },
+          "adjuntos": { "type": "array", "items": { "type": "string" }, "description": "URLs o rutas de archivos adjuntos" }
+        }
+      },
+      "Inspeccion": {
+        "type": "object",
+        "properties": {
+          "id_inspeccion": { "type": "integer", "example": 25 },
+          "id_licencia": { "type": "integer", "example": 10 },
+          "id_inspector": { "type": "integer", "example": 3 },
+          "fecha_inspeccion": { "type": "string", "format": "date", "example": "2025-03-12" },
+          "estado": { "type": "string", "example": "Pendiente" },
+          "observaciones": { "type": "string", "example": "Falta señalización interna" }
+        }
+      },
+      "Documento": {
+        "type": "object",
+        "properties": {
+          "id_documento": { "type": "integer", "example": 11 },
+          "nombre_archivo": { "type": "string", "example": "certificado.pdf" },
+          "tipo_archivo": { "type": "string", "example": "application/pdf" },
+          "ruta_archivo": { "type": "string", "example": "/uploads/certificado.pdf" },
+          "fecha_subida": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Notificacion": {
+        "type": "object",
+        "properties": {
+          "id_notificacion": { "type": "integer", "example": 4 },
+          "id_usuario": { "type": "integer", "example": 1 },
+          "titulo": { "type": "string", "example": "Inspección programada" },
+          "mensaje": { "type": "string", "example": "Tu inspección fue agendada para el 15/11/2025" },
+          "leido": { "type": "boolean", "example": false },
+          "fecha_envio": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "exito": { "type": "boolean", "example": false },
+          "mensaje": { "type": "string", "example": "Error en la operación" },
+          "errores": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "RespuestaExitosa": {
+        "type": "object",
+        "properties": {
+          "exito": { "type": "boolean", "example": true },
+          "mensaje": { "type": "string", "example": "Operación exitosa" },
+          "datos": { "type": "object" }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "tags": [
+    { "name": "Usuarios", "description": "Operaciones relacionadas con usuarios y autenticación" },
+    { "name": "Licencias", "description": "Gestión de licencias comerciales" },
+    { "name": "Trámites", "description": "Gestión centralizada de trámites. Sistema transaccional que permite crear, listar, transicionar y gestionar trámites con historial completo, documentos y notificaciones automáticas." },
+    { "name": "Inspecciones", "description": "Gestión de inspecciones técnicas" },
+    { "name": "Documentos", "description": "Gestión de documentos y archivos" },
+    { "name": "Notificaciones", "description": "Sistema de notificaciones" },
+    { "name": "Contribuciones", "description": "Contribuciones ciudadanas" },
+    { "name": "Predicciones", "description": "Predicciones ML" },
+    { "name": "Historial", "description": "Historial de cambios" }
+  ],
+  "paths": {
+    "/usuarios/registro": {
+      "post": {
+        "tags": ["Usuarios"],
+        "summary": "Registrar nuevo usuario",
+        "description": "Crea un nuevo usuario en el sistema",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nombre", "correo", "contrasena", "rol_nombre"],
+                "properties": {
+                  "nombre": { "type": "string", "minLength": 3, "maxLength": 100, "example": "Carlos Hernández" },
+                  "correo": { "type": "string", "format": "email", "example": "carlos@email.com" },
+                  "contrasena": { "type": "string", "minLength": 6, "maxLength": 50, "example": "123456" },
+                  "rol_nombre": { "type": "string", "enum": ["Administrador", "Inspector", "Ciudadano"], "example": "Ciudadano" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuario creado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios/login": {
+      "post": {
+        "tags": ["Usuarios"],
+        "summary": "Iniciar sesión",
+        "description": "Autentica al usuario y devuelve un token JWT",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["correo", "contrasena"],
+                "properties": {
+                  "correo": { "type": "string", "format": "email", "example": "carlos@email.com" },
+                  "contrasena": { "type": "string", "example": "123456" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inicio de sesión exitoso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean", "example": true },
+                    "mensaje": { "type": "string", "example": "Inicio de sesión exitoso" },
+                    "datos": {
+                      "type": "object",
+                      "properties": {
+                        "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." },
+                        "usuario": { "$ref": "#/components/schemas/Usuario" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales inválidas",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios/{id}": {
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Obtener usuario por ID",
+        "description": "Obtiene los datos de un usuario específico (solo Administrador)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuario encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          },
+          "404": {
+            "description": "Usuario no encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/licencias": {
+      "get": {
+        "tags": ["Licencias"],
+        "summary": "Listar todas las licencias",
+        "description": "Obtiene una lista paginada de todas las licencias (solo Administrador/Inspector)",
+        "parameters": [
+          {
+            "name": "limite",
+            "in": "query",
+            "schema": { "type": "integer", "default": 50, "example": 20 }
+          },
+          {
+            "name": "desplazamiento",
+            "in": "query",
+            "schema": { "type": "integer", "default": 0, "example": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de licencias",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean" },
+                    "datos": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Licencia" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Licencias"],
+        "summary": "Crear nueva licencia",
+        "description": "Crea una nueva licencia y su trámite asociado (solo Ciudadano)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["tipo", "descripcion", "correo_contacto"],
+                "properties": {
+                  "tipo": { "type": "string", "minLength": 3, "maxLength": 50, "example": "Comercio" },
+                  "descripcion": { "type": "string", "minLength": 5, "maxLength": 255, "example": "Licencia para local comercial" },
+                  "correo_contacto": { "type": "string", "format": "email", "example": "contacto@email.com" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Licencia creada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/licencias/{id}": {
+      "get": {
+        "tags": ["Licencias"],
+        "summary": "Obtener licencia por ID",
+        "description": "Obtiene los detalles de una licencia específica",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 10 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Licencia encontrada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          },
+          "404": {
+            "description": "Licencia no encontrada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Licencias"],
+        "summary": "Actualizar licencia",
+        "description": "Actualiza los datos de una licencia (solo Inspector/Administrador)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 10 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tipo": { "type": "string", "example": "Comercio" },
+                  "descripcion": { "type": "string", "example": "Descripción actualizada" },
+                  "estado": { "type": "string", "example": "Aprobada" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Licencia actualizada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tramites": {
+      "get": {
+        "tags": ["Trámites"],
+        "summary": "Listar todos los trámites",
+        "description": "Obtiene una lista paginada de todos los trámites (solo Administrador/Inspector)",
+        "parameters": [
+          {
+            "name": "limite",
+            "in": "query",
+            "schema": { "type": "integer", "default": 50 }
+          },
+          {
+            "name": "desplazamiento",
+            "in": "query",
+            "schema": { "type": "integer", "default": 0 }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": { "type": "string", "example": "Pendiente" }
+          },
+          {
+            "name": "tipo_tramite",
+            "in": "query",
+            "schema": { "type": "string", "example": "Licencia" },
+            "description": "Filtrar por tipo de trámite"
+          },
+          {
+            "name": "etapa_actual",
+            "in": "query",
+            "schema": { "type": "string", "example": "En revisión" },
+            "description": "Filtrar por etapa actual"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de trámites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean" },
+                    "datos": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Tramite" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Trámites"],
+        "summary": "Crear nuevo trámite",
+        "description": "Crea un nuevo trámite con documentos opcionales y notificación inicial. Esta operación es TRANSACCIONAL:\n1. Crea el registro del trámite con código único generado automáticamente\n2. Si se proporcionan documentos, los inserta en tramites_documentos\n3. Crea una notificación inicial para el usuario\n\nSolo disponible para usuarios con rol Ciudadano.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["tipo_tramite"],
+                "properties": {
+                  "tipo_tramite": { "type": "string", "example": "Licencia" },
+                  "datos": { "type": "object", "example": {} },
+                  "correo_contacto": { "type": "string", "format": "email", "example": "contacto@email.com" },
+                  "documentos": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "nombre_archivo": { "type": "string" },
+                        "tipo_archivo": { "type": "string" },
+                        "ruta_archivo": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Trámite creado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tramites/mis-tramites": {
+      "get": {
+        "tags": ["Trámites"],
+        "summary": "Listar mis trámites",
+        "description": "Obtiene los trámites del usuario autenticado con filtros opcionales",
+        "parameters": [
+          {
+            "name": "limite",
+            "in": "query",
+            "schema": { "type": "integer", "default": 50, "minimum": 1, "maximum": 100 },
+            "description": "Número máximo de resultados"
+          },
+          {
+            "name": "desplazamiento",
+            "in": "query",
+            "schema": { "type": "integer", "default": 0, "minimum": 0 },
+            "description": "Número de resultados a saltar (paginación)"
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["Pendiente", "En revisión", "Aprobado", "Rechazado", "Anulado"] },
+            "description": "Filtrar por estado"
+          },
+          {
+            "name": "tipo_tramite",
+            "in": "query",
+            "schema": { "type": "string", "example": "Licencia" },
+            "description": "Filtrar por tipo de trámite"
+          },
+          {
+            "name": "etapa_actual",
+            "in": "query",
+            "schema": { "type": "string", "example": "Inicio" },
+            "description": "Filtrar por etapa actual"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de trámites del usuario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean" },
+                    "datos": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Tramite" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tramites/{id}": {
+      "get": {
+        "tags": ["Trámites"],
+        "summary": "Obtener detalle de trámite",
+        "description": "Obtiene el detalle completo de un trámite incluyendo historial de transiciones y documentos asociados. El historial muestra todas las acciones realizadas sobre el trámite y los documentos muestran todos los archivos subidos.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalle del trámite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean" },
+                    "datos": {
+                      "allOf": [
+                        { "$ref": "#/components/schemas/Tramite" },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "historial": {
+                              "type": "array",
+                              "items": { "$ref": "#/components/schemas/HistorialTramite" },
+                              "description": "Historial completo de transiciones del trámite ordenado por fecha descendente"
+                            },
+                            "documentos": {
+                              "type": "array",
+                              "items": { "$ref": "#/components/schemas/Documento" },
+                              "description": "Todos los documentos asociados al trámite"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Trámite no encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tramites/{id}/transicionar": {
+      "post": {
+        "tags": ["Trámites"],
+        "summary": "Transicionar trámite",
+        "description": "Transiciona un trámite cambiando su estado y etapa. Esta operación es TRANSACCIONAL y realiza las siguientes acciones:\n1. Actualiza el estado y etapa_actual del trámite\n2. Registra la transición en el historial (tramites_historial)\n3. Crea una notificación para el usuario propietario del trámite\n\nSi alguna de estas operaciones falla, todas se revierten (rollback). Solo disponible para Inspector/Administrador.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["accion"],
+                "properties": {
+                  "accion": { "type": "string", "enum": ["aprobar", "rechazar", "anular", "devolver", "asignar"], "example": "aprobar" },
+                  "destino": { "type": "string", "example": "Aprobado" },
+                  "comentario": { "type": "string", "example": "Trámite aprobado según normativa" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trámite transicionado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tramites/{id}/asignar": {
+      "post": {
+        "tags": ["Trámites"],
+        "summary": "Asignar responsable",
+        "description": "Asigna un responsable a un trámite. Esta operación es TRANSACCIONAL y realiza:\n1. Actualiza el responsable_id del trámite\n2. Registra la asignación en el historial\n3. Crea notificaciones tanto para el responsable asignado como para el solicitante\n\nSolo disponible para Inspector/Administrador.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id_responsable"],
+                "properties": {
+                  "id_responsable": { "type": "integer", "example": 2 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Responsable asignado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tramites/{id}/documentos": {
+      "post": {
+        "tags": ["Trámites"],
+        "summary": "Subir documento a trámite",
+        "description": "Sube un documento a un trámite usando multipart/form-data. El archivo se guarda en el servidor y se registra en la tabla tramites_documentos. Formatos permitidos: PDF, JPEG, PNG. Tamaño máximo: 10MB.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["archivo"],
+                "properties": {
+                  "archivo": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Archivo a subir (PDF, JPEG, PNG, máximo 10MB)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Documento subido exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tramites/solicitud": {
+      "post": {
+        "tags": ["Trámites"],
+        "summary": "Registrar solicitud de trámite",
+        "description": "Registra una nueva solicitud de trámite con información detallada del solicitante. Esta operación crea tanto el registro en la tabla tramites como en tramites_solicitud con los datos adicionales del solicitante. Solo disponible para Ciudadano.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudTramite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Solicitud de trámite registrada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean", "example": true },
+                    "mensaje": { "type": "string", "example": "Solicitud registrada exitosamente" },
+                    "datos": {
+                      "allOf": [
+                        { "$ref": "#/components/schemas/Tramite" },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "solicitud": { "$ref": "#/components/schemas/SolicitudTramite" }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inspecciones": {
+      "get": {
+        "tags": ["Inspecciones"],
+        "summary": "Listar inspecciones",
+        "description": "Obtiene una lista de todas las inspecciones (solo Administrador/Inspector)",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 50 }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": { "type": "integer", "default": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de inspecciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean" },
+                    "datos": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Inspeccion" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Inspecciones"],
+        "summary": "Crear nueva inspección",
+        "description": "Crea una nueva inspección y transiciona el trámite asociado (solo Administrador/Inspector)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id_licencia", "id_inspector", "fecha_inspeccion"],
+                "properties": {
+                  "id_licencia": { "type": "integer", "example": 10 },
+                  "id_inspector": { "type": "integer", "example": 3 },
+                  "fecha_inspeccion": { "type": "string", "format": "date", "example": "2025-03-12" },
+                  "observaciones": { "type": "string", "example": "Primera visita técnica" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Inspección creada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inspecciones/{id}": {
+      "get": {
+        "tags": ["Inspecciones"],
+        "summary": "Obtener inspección por ID",
+        "description": "Obtiene los detalles de una inspección específica",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 25 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inspección encontrada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Inspecciones"],
+        "summary": "Actualizar inspección",
+        "description": "Actualiza una inspección. Si se aprueba, transiciona el trámite asociado (solo Administrador/Inspector)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 25 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "estado": { "type": "string", "enum": ["Pendiente", "Aprobada", "Observada"], "example": "Aprobada" },
+                  "observaciones": { "type": "string", "example": "Inspección aprobada" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inspección actualizada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones": {
+      "get": {
+        "tags": ["Notificaciones"],
+        "summary": "Listar notificaciones",
+        "description": "Obtiene las notificaciones del usuario autenticado",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 50 }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": { "type": "integer", "default": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de notificaciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": { "type": "boolean" },
+                    "datos": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Notificacion" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Notificaciones"],
+        "summary": "Crear notificación",
+        "description": "Crea una notificación masiva (solo Administrador)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id_usuario", "titulo", "mensaje"],
+                "properties": {
+                  "id_usuario": { "type": "integer", "example": 1 },
+                  "titulo": { "type": "string", "example": "Notificación importante" },
+                  "mensaje": { "type": "string", "example": "Mensaje de la notificación" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Notificación creada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones/{id}/leido": {
+      "post": {
+        "tags": ["Notificaciones"],
+        "summary": "Marcar notificación como leída",
+        "description": "Marca una notificación como leída",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "example": 4 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notificación marcada como leída",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contribuciones": {
+      "get": {
+        "tags": ["Contribuciones"],
+        "summary": "Listar contribuciones",
+        "description": "Obtiene todas las contribuciones ciudadanas (solo Administrador)",
+        "responses": {
+          "200": {
+            "description": "Lista de contribuciones",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Contribuciones"],
+        "summary": "Crear contribución",
+        "description": "Crea una nueva contribución ciudadana",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["titulo", "descripcion", "categoria"],
+                "properties": {
+                  "titulo": { "type": "string", "example": "Mejoras en alumbrado" },
+                  "descripcion": { "type": "string", "example": "Solicito más luminarias en la Av. Grau" },
+                  "categoria": { "type": "string", "example": "Infraestructura" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Contribución creada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RespuestaExitosa" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
